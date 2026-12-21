@@ -5,8 +5,14 @@ while the version is 0.x, a minor release may change the API.
 
 ## Unreleased
 
-Still no dependencies.
+Changes the API, so the next release is v0.2.0. The solver and its results are unchanged, and the
+module still has no dependencies.
 
+- The error code type and its constants are renamed to the convention the other libraries follow:
+  `ErrorCode` is now `Code`, `UnknownVariable` is `CodeUnknownVariable`, and `DuplicatePreference`
+  is `CodeDuplicatePreference`.
+- An error can be matched by its code: `errors.Is(err, osat.CodeUnknownVariable)`.
+- `CodeOf(err)` returns the code of an error, also when it is wrapped.
 - `(*Error).ErrorCode()` returns the code as a string. It is the method the shared tooling in
   [pelz-go](https://github.com/platform-engineering-labs/pelz-go) reads a code through.
 

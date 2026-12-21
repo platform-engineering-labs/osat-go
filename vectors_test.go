@@ -2,6 +2,7 @@ package osat_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
@@ -60,7 +61,7 @@ func (c *solveCase) run(t *testing.T) expect {
 
 	report, err := problem.SolveWith(osat.Limits{MaxDecisions: c.MaxDecisions})
 	if err != nil {
-		code := err.(*osat.Error).ErrorCode()
+		code := string(osat.CodeOf(err))
 		return expect{Result: "invalid", Error: &code}
 	}
 	got := expect{
@@ -125,6 +126,30 @@ func TestDimacsRoundTrip(t *testing.T) {
 	lit, _ := osat.LitFromDimacs(-3)
 	if lit.Var() != 2 || !lit.Negated() || !reflect.DeepEqual(lit.Not(), lit.Var().Positive()) {
 		t.Errorf("-3: got %+v", lit)
+	}
+}
+
+func TestErrorsMatchByCode(t *testing.T) {
+	problem := osat.NewProblemWithVars(1)
+	problem.AddClause(osat.Var(5).Positive())
+	_, err := problem.Solve()
+	if !errors.Is(err, osat.CodeUnknownVariable) {
+		t.Errorf("not matched by its code: %v", err)
+	}
+	if errors.Is(err, osat.CodeDuplicatePreference) {
+		t.Error("matched by another code")
+	}
+	wrapped := fmt.Errorf("resolving: %w", err)
+	if osat.CodeOf(wrapped) != osat.CodeUnknownVariable {
+		t.Errorf("the code is lost when wrapped: %v", wrapped)
+	}
+	// the method shared tooling reads a code through
+	var coder interface{ ErrorCode() string }
+	if !errors.As(wrapped, &coder) || coder.ErrorCode() != "unknown-variable" {
+		t.Errorf("no ErrorCode on %v", wrapped)
+	}
+	if osat.CodeOf(errors.New("something else")) != "" {
+		t.Error("a code for an error that has none")
 	}
 }
 

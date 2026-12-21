@@ -37,4 +37,11 @@
 // When no assignment satisfies the clauses, the result is a set of clauses
 // that cannot be satisfied together: starting from every clause, each clause
 // in turn is left out for good if the rest still cannot be satisfied.
+//
+// # Errors
+//
+// A problem that cannot be solved as given is an *[Error] with a [Code]. The
+// codes are shared with the Rust implementation.
+//
+//	if errors.Is(err, osat.CodeUnknownVariable) { ... }
 package osat

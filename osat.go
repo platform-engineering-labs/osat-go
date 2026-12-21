@@ -1,6 +1,9 @@
 package osat
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // Var is a variable of a [Problem], numbered from zero. It belongs to a
 // problem only if the problem has more variables than its value.
@@ -179,36 +182,66 @@ type Core struct {
 	Minimal bool
 }
 
-// ErrorCode is a stable name for an error, shared with other implementations.
-type ErrorCode string
+// Code is a stable, machine-readable name for a kind of failure. Messages are
+// for people and may change; codes are what the test vectors and other
+// implementations are held to.
+type Code string
 
+// The codes shared with every other implementation of osat.
 const (
-	// UnknownVariable: a clause or preference names a variable the problem
-	// does not have.
-	UnknownVariable ErrorCode = "unknown-variable"
-	// DuplicatePreference: a variable has more than one preference.
-	DuplicatePreference ErrorCode = "duplicate-preference"
+	// CodeUnknownVariable: a clause or preference names a variable the
+	// problem does not have.
+	CodeUnknownVariable Code = "unknown-variable"
+	// CodeDuplicatePreference: a variable has more than one preference.
+	CodeDuplicatePreference Code = "duplicate-preference"
 )
 
 // Error is a problem that cannot be solved as given.
+//
+// Compare kinds with errors.Is against a bare code, or read the code with
+// [CodeOf]:
+//
+//	if errors.Is(err, osat.CodeUnknownVariable) { ... }
 type Error struct {
-	Code ErrorCode
-	Var  Var
+	Code Code
+	// Var is the variable the problem is with.
+	Var Var
 }
 
 func (e *Error) Error() string {
 	switch e.Code {
-	case UnknownVariable:
+	case CodeUnknownVariable:
 		return fmt.Sprintf("osat: variable %d is not in the problem", e.Var)
-	case DuplicatePreference:
+	case CodeDuplicatePreference:
 		return fmt.Sprintf("osat: variable %d has more than one preference", e.Var)
 	}
 	return "osat: " + string(e.Code)
 }
 
+// Is reports whether target is the same code, so that
+// errors.Is(err, osat.CodeUnknownVariable) works.
+func (e *Error) Is(target error) bool {
+	if c, ok := target.(Code); ok {
+		return e.Code == c
+	}
+	return false
+}
+
 // ErrorCode returns the code as a string. It is the method shared tooling
 // reads a code through, whatever module the error comes from.
 func (e *Error) ErrorCode() string { return string(e.Code) }
+
+// Error lets a Code be used as an errors.Is target.
+func (c Code) Error() string { return string(c) }
+
+// CodeOf returns the code of the first *Error in err's chain, or "" if there is none.
+func CodeOf(err error) Code {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Code
+	}
+	return ""
+}
 
 // Solve solves without a limit.
 func (p *Problem) Solve() (*Report, error) { return p.SolveWith(Limits{}) }
@@ -240,7 +273,7 @@ func (p *Problem) order() ([]Lit, error) {
 	for _, clause := range p.clauses {
 		for _, lit := range clause {
 			if uint32(lit.v) >= p.numVars {
-				return nil, &Error{Code: UnknownVariable, Var: lit.v}
+				return nil, &Error{Code: CodeUnknownVariable, Var: lit.v}
 			}
 		}
 	}
@@ -249,10 +282,10 @@ func (p *Problem) order() ([]Lit, error) {
 	order := make([]Lit, 0, p.numVars)
 	for _, lit := range p.preferences {
 		if uint32(lit.v) >= p.numVars {
-			return nil, &Error{Code: UnknownVariable, Var: lit.v}
+			return nil, &Error{Code: CodeUnknownVariable, Var: lit.v}
 		}
 		if listed[lit.v] {
-			return nil, &Error{Code: DuplicatePreference, Var: lit.v}
+			return nil, &Error{Code: CodeDuplicatePreference, Var: lit.v}
 		}
 		listed[lit.v] = true
 		order = append(order, lit)
