@@ -3,6 +3,13 @@
 Notable changes to osat-go, newest first. Versions follow [semantic versioning](https://semver.org);
 while the version is 0.x, a minor release may change the API.
 
+## Unreleased
+
+Still no dependencies.
+
+- `(*Error).ErrorCode()` returns the code as a string. It is the method the shared tooling in
+  [pelz-go](https://github.com/platform-engineering-labs/pelz-go) reads a code through.
+
 ## v0.1.0 - 2026-12-19
 
 The first release: the Go implementation of [osat](https://github.com/platform-engineering-labs/osat),

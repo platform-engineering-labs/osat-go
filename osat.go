@@ -206,6 +206,10 @@ func (e *Error) Error() string {
 	return "osat: " + string(e.Code)
 }
 
+// ErrorCode returns the code as a string. It is the method shared tooling
+// reads a code through, whatever module the error comes from.
+func (e *Error) ErrorCode() string { return string(e.Code) }
+
 // Solve solves without a limit.
 func (p *Problem) Solve() (*Report, error) { return p.SolveWith(Limits{}) }
 

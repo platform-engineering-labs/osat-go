@@ -60,7 +60,7 @@ func (c *solveCase) run(t *testing.T) expect {
 
 	report, err := problem.SolveWith(osat.Limits{MaxDecisions: c.MaxDecisions})
 	if err != nil {
-		code := string(err.(*osat.Error).Code)
+		code := err.(*osat.Error).ErrorCode()
 		return expect{Result: "invalid", Error: &code}
 	}
 	got := expect{
