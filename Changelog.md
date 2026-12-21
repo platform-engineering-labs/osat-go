@@ -3,10 +3,10 @@
 Notable changes to osat-go, newest first. Versions follow [semantic versioning](https://semver.org);
 while the version is 0.x, a minor release may change the API.
 
-## Unreleased
+## v0.2.0 - 2026-12-21
 
-Changes the API, so the next release is v0.2.0. The solver and its results are unchanged, and the
-module still has no dependencies.
+This release changes the API. It follows the rules of osat v0.1.1, which are those of v0.1.0. The
+solver and its results are unchanged, and the module still has no dependencies.
 
 - The error code type and its constants are renamed to the convention the other libraries follow:
   `ErrorCode` is now `Code`, `UnknownVariable` is `CodeUnknownVariable`, and `DuplicatePreference`
