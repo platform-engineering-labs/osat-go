@@ -3,6 +3,7 @@ package osat
 import (
 	"errors"
 	"fmt"
+	"sort"
 )
 
 // Var is a variable of a [Problem], numbered from zero. It belongs to a
@@ -298,26 +299,63 @@ func (p *Problem) order() ([]Lit, error) {
 	return order, nil
 }
 
-// core is only called once the whole problem is known to have no model.
+// core is only called once the whole problem is known to have no model. It
+// finds the clauses that cannot hold together by dividing them: see "The
+// core" in the rules of osat.
 func (p *Problem) core(order []Lit, max *uint64) *Core {
-	numVars := int(p.numVars)
-	skip := make([]bool, len(p.clauses))
-	core := &Core{Clauses: []int{}, Minimal: true}
-	for index := range p.clauses {
+	finder := &finder{problem: p, order: order, max: max, minimal: true}
+	every := make([]int, len(p.clauses))
+	for index := range every {
+		every[index] = index
+	}
+	clauses := finder.find(nil, false, every)
+	sort.Ints(clauses)
+	return &Core{Clauses: clauses, Minimal: finder.minimal}
+}
+
+type finder struct {
+	problem *Problem
+	order   []Lit
+	max     *uint64
+	minimal bool
+}
+
+// unsat reports whether the clauses at indexes have no model. A search that
+// is stopped at the limit has not shown that.
+func (f *finder) unsat(indexes []int) bool {
+	skip := make([]bool, len(f.problem.clauses))
+	for index := range skip {
 		skip[index] = true
-		switch found, _, _ := search(numVars, p.clauses, skip, order, max); found {
-		case foundUnsat:
-		case foundSat:
-			skip[index] = false
-		case foundLimit:
-			skip[index] = false
-			core.Minimal = false
-		}
 	}
-	for index, skipped := range skip {
-		if !skipped {
-			core.Clauses = append(core.Clauses, index)
-		}
+	for _, index := range indexes {
+		skip[index] = false
 	}
-	return core
+	switch found, _, _ := search(int(f.problem.numVars), f.problem.clauses, skip, f.order, f.max); found {
+	case foundUnsat:
+		return true
+	case foundLimit:
+		f.minimal = false
+	}
+	return false
+}
+
+// find returns the clauses of among that are needed for given and among to
+// have no model, which they do not. With check, given is searched first.
+func (f *finder) find(given []int, check bool, among []int) []int {
+	if check && f.unsat(given) {
+		return []int{}
+	}
+	if len(among) == 1 {
+		return []int{among[0]}
+	}
+	first, rest := among[:len(among)/2], among[len(among)/2:]
+	ofRest := f.find(join(given, first), true, rest)
+	needed := f.find(join(given, ofRest), len(ofRest) != 0, first)
+	return append(needed, ofRest...)
+}
+
+// join returns a and then b, in a slice of its own.
+func join(a, b []int) []int {
+	out := make([]int, 0, len(a)+len(b))
+	return append(append(out, a...), b...)
 }

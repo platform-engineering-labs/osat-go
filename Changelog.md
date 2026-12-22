@@ -3,6 +3,19 @@
 Notable changes to osat-go, newest first. Versions follow [semantic versioning](https://semver.org);
 while the version is 0.x, a minor release may change the API.
 
+## v0.3.0 - 2026-12-22
+
+This follows the rules of osat v0.2.0, in which a core is found another way, and may be another
+core.
+
+- The clauses that cannot hold together are found by dividing the clauses in two, again and
+  again, and looking where they are. It was done by leaving out one clause at a time, which took
+  one search for each clause of the problem.
+- A problem with more than one core may now give a different one. Either way no clause of it
+  could be left out. The new way keeps the clauses that were added first where it has a choice.
+- A model, the counts of decisions and conflicts, and whether a problem has a model at all are
+  as they were.
+
 ## v0.2.0 - 2026-12-21
 
 This release changes the API. It follows the rules of osat v0.1.1, which are those of v0.1.0. The
